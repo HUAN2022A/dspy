@@ -155,6 +155,20 @@ def test_track_usage_context_manager(lm_for_test):
     assert isinstance(total_usage[lm_for_test], dict)
 
 
+def test_nested_track_usage_includes_inner_usage_in_parent():
+    """Ensure parent usage trackers include usage recorded by nested trackers."""
+    with track_usage() as parent_tracker:
+        dspy.settings.usage_tracker.add_usage("model", {"prompt_tokens": 100})
+
+        with track_usage() as child_tracker:
+            dspy.settings.usage_tracker.add_usage("model", {"prompt_tokens": 50})
+
+        dspy.settings.usage_tracker.add_usage("model", {"prompt_tokens": 5})
+
+    assert child_tracker.get_total_tokens()["model"]["prompt_tokens"] == 50
+    assert parent_tracker.get_total_tokens()["model"]["prompt_tokens"] == 155
+
+
 def test_merge_usage_entries_with_new_keys():
     """Ensure merging usage entries preserves unseen keys."""
     tracker = UsageTracker()
